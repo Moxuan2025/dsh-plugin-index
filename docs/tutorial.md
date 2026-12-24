@@ -1,226 +1,163 @@
-# 从零搭建并发布自己的 DSH 插件索引
+# dsh-plugin-index 使用教程
 
-> 本文是 `dsh-plugin-index` 项目的实战教程，以 2026-12-24 在本机实际搭建、校验并上线的版本为准。
->
-> - 目标宿主：DeepSeek Harness（DSH）`0.3.0-rc.3`，`desktop` profile
-> - 官方校验器：`@deepseek-ai/dsh-plugin-market-index@0.3.0-rc.3`
-> - 实战仓库：<https://github.com/Moxuan2025/dsh-plugin-index>
-> - 线上索引：<https://moxuan2025.github.io/dsh-plugin-index/index.json>
+**怎么用我们的索引下载安装插件，以及怎么把自己的插件上传收录。**
+
+本索引已发布在 GitHub Pages，不需要你搭建服务器、运行生成器或修改 DSH 源码。
+
+- 索引地址：<https://moxuan2025.github.io/dsh-plugin-index/index.json>
+- 项目主页：<https://github.com/Moxuan2025/dsh-plugin-index>
+- 适用环境：DSH `0.3.0-rc.3`（桌面版 `desktop` profile），已启用实验性自定义插件索引
+
+> **当前状态说明：** 索引刚上线，正式列表暂时是空的（0 个插件），等待上传第一批真实插件。所以现在按教程添加索引源成功后，看到空列表是正常的；一旦有插件通过审核并发布，下面「下载安装」的完整流程就可以使用。
 
 ## 目录
 
-1. [最终效果与原理](#1-最终效果与原理)
-2. [开始前准备](#2-开始前准备)
-3. [建立项目骨架](#3-建立项目骨架)
-4. [编写合法的 index.json](#4-编写合法的-indexjson)
-5. [加入第一个真实插件](#5-加入第一个真实插件)
-6. [用官方校验器验证](#6-用官方校验器验证)
-7. [提交 Git 并推送到 GitHub](#7-提交-git-并推送到-github)
-8. [开启 GitHub Pages 并验收](#8-开启-github-pages-并验收)
-9. [在 DSH 中发现并安装自己的插件](#9-在-dsh-中发现并安装自己的插件)
-10. [日常维护与更新流程](#10-日常维护与更新流程)
-11. [常见问题排查](#11-常见问题排查)
-12. [安全边界与上线检查清单](#12-安全边界与上线检查清单)
+- [一、先分清三件事](#一先分清三件事)
+- [二、下载安装：普通用户怎么用](#二下载安装普通用户怎么用)
+- [三、上传收录：插件作者怎么提交](#三上传收录插件作者怎么提交)
+- [四、上传后会发生什么](#四上传后会发生什么)
+- [五、更新、下架与常见问题](#五更新下架与常见问题)
+- [六、安全注意事项](#六安全注意事项)
 
 ---
 
-## 1. 最终效果与原理
+## 一、先分清三件事
 
-我们要做的不是修改 DSH 本体，也不是自己运营服务器，而是发布一份**静态插件目录**：
+| 名称 | 是什么 | 谁负责 |
+|---|---|---|
+| **我们的索引** | GitHub 仓库里的一份 `index.json` 和图标，只记录插件名称、简介、版本和下载来源 | 已由项目维护者搭建并托管在 GitHub Pages |
+| **插件包** | 真正能安装的 DSH 插件代码 | 插件作者发布到 npm，或放在公开 Git 仓库的某个提交里 |
+| **DSH 插件市场** | 读取索引、展示卡片并下载安装插件的客户端 | DSH 自带「发现」页面 |
 
-```text
-你的电脑 / GitHub 仓库 dsh-plugin-index
-  index.json（Format 1 UTF-8 JSON）
-  icons/（插件卡片图标）
-        │
-        │ git push → GitHub Pages（branch: main, path: /）
-        ▼
-https://<你的用户名>.github.io/dsh-plugin-index/index.json
-        │
-        │ DSH 的「自定义插件索引」无重定向抓取、校验 Format 1
-        ▼
-DSH：插件 → 发现 → 插件卡片 → 安装
-        │
-        ├─ npm 来源 → 安装 <包名>@<精确版本>
-        └─ Git 来源 → 安装 git+https://…git#<40位commit>&path:/子目录
-```
+把插件想象成手机应用，本索引就是一张**应用商店目录**：目录里登记应用的名称、图标和下载地址，真正的应用安装包仍放在 npm 或 GitHub。往索引「上传」的是**收录信息与图标**，不是把插件代码上传到索引仓库里。
 
-需要区分三件事：
+---
 
-- **索引**只是目录元数据，不包含插件代码。
-- **插件包**本身仍要是能正常工作的 DSH 组合包，并且已发布到 npm，或存在于公开 Git 仓库的某个确定提交。
-- **GitHub Pages**只负责静态托管。校验器只检查索引格式，不会运行或审计插件，也不会验证你填写的包和标题是否真实。
+## 二、下载安装：普通用户怎么用
 
-本次实战的仓库结构：
+### 1. 确认 DSH 已有「发现」标签
 
-```text
-dsh-plugin-index/
-├── index.json
-├── icons/
-│   ├── .gitkeep
-│   └── README.md
-├── scripts/validate-index.mjs
-├── tests/
-│   ├── index.test.mjs
-│   └── fixtures/format1-examples.json
-├── docs/tutorial.md
-├── .github/workflows/validate-index.yml
-├── .nojekyll
-├── package.json / package-lock.json
-├── .gitignore
-└── README.md
-```
+打开 DSH → 左侧**插件**页面。本机已启用实验性插件市场，能看到**发现**标签，不需要再安装别的东西。
 
-## 2. 开始前准备
+如果看不到：在插件页找到实验性的**自定义插件索引**（官方包名 `@deepseek-ai/dsh-experimental-plugin-market-bundle`）并启用。它是 DSH 的功能，不是从我们这里下载的插件。
 
-需要的工具与账号：
+### 2. 添加我们的索引源
 
-1. DSH `0.3.0-rc.3`，并启用实验性的 `@deepseek-ai/dsh-experimental-plugin-market-bundle`（插件页能看到「发现」）。
-2. Node.js 22+ 与 npm。本机实测 Node `v24.18.0`、npm `11.16.0`；教程命令以 PowerShell 为主。
-3. Git for Windows。本机原先没有 Git，用 `winget install --id Git.Git -e --source winget` 安装；GitHub CLI `gh` 同理（`GitHub.cli`）。
-4. GitHub 账号。本机专用 SSH 密钥为 `C:\Users\21425\.ssh\id_ed25519_dsh_github`，公钥添加到 GitHub 后验证：
-
-   ```powershell
-   ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -i "C:\Users\21425\.ssh\id_ed25519_dsh_github" git@github.com
-   ```
-
-   看到 `Hi Moxuan2025! You've successfully authenticated` 即成功。
-
-5. 项目位置遵守工作区约定：项目源码在 `projects/`，实际运行并安装的第三方插件由 DSH profile 管理。本项目位于：
+1. 进入**插件 → 发现**。
+2. 找到**添加索引源**（或同义的添加按钮）。
+3. 粘贴下面这一整行，注意结尾必须有 `/index.json`：
 
    ```text
-   C:\Users\21425\Documents\deepseek-harness\default-workspace\projects\dsh-plugin-index
+   https://moxuan2025.github.io/dsh-plugin-index/index.json
    ```
 
-> 公钥可以公开；私钥、GitHub Token 不写进仓库、不放进索引、不粘贴到聊天里。
+4. 保存。
 
-## 3. 建立项目骨架
+注意：
 
-先建立目录和入口文件。下面是本项目已完成的等效命令，仅用于从零复现；仓库已建好时跳过：
+- 不要只填 `https://moxuan2025.github.io/dsh-plugin-index/`，目录地址可能发生跳转，DSH 不会跟随重定向，会报索引源失败。
+- 不要加空格、中文标点、`?xxx` 或 `#xxx`。
+- 索引源保存在当前 DSH profile。你在桌面版 `desktop` 添加后，其他 profile 不会自动共享，需要分别添加。
+- 添加成功后，索引本身已加载；当前正式列表为空，所以暂时没有卡片，等作者上传插件后才会显示。
+
+### 3. 挑选插件
+
+有插件后，在**发现**页面可以：
+
+- 浏览全部收录插件；
+- 用名称、简介、关键词搜索；
+- 点开卡片查看标题、作者、图标、简介、可用版本和兼容性；
+- 选择与你的 DSH 兼容的版本。若索引声明了 `engines.dsh`，不兼容的版本不会作为默认推荐。
+
+我们只提供目录展示；卡片出现不代表 DSH 官方推荐，也不代表插件绝对安全，安装前请看作者与来源。
+
+### 4. 下载并安装
+
+1. 在插件卡片上点击**安装**。
+2. 看确认框里的安装来源：
+   - npm 来源：会安装 `包名@精确版本`，从 npm 注册表下载；
+   - Git 来源：会从指定的 GitHub 仓库 commit 下载，并进入声明的子目录，可理解为：
+
+     ```text
+     git+https://github.com/作者/仓库.git#完整commit&path:/包所在子目录
+     ```
+
+3. 确认后 DSH 会调用插件管理器自动下载依赖并安装到当前 profile。你**不需要**自己解压、复制到 `node_modules` 或手工执行 pnpm。
+4. 等安装完成，在插件页的已安装列表确认插件名称、版本和启用状态。按插件需要重启 DSH 或直接新开一个会话体验。
+
+例如：社区已有工具类插件 `dsh-readprune`；如果作者把它的真实版本上传到我们的索引并审核通过，你只需要在「发现」点安装，不必关心它内部的工具或依赖。这里只是举例说明体验，不代表本索引目前已收录它。
+
+### 5. 安装后怎么用
+
+每个插件能力不同，以它的卡片详情或作者文档为准。插件安装并启用后，通常在新会话里会自动出现它提供的工具、命令或界面。例如工具类插件可能让模型多出新的工具；若旧会话没有立即出现新界面，可以新开一个会话。
+
+### 6. 更新与卸载
+
+- **更新**：作者上传新版本并发布到索引后，回到插件页查看更新提示，按界面操作即可。Git 来源若不是同一仓库、同一路径的更晚提交，可能不会显示为可更新，需要卸载后重装。
+- **卸载**：在 DSH 插件管理页对已装插件选择卸载/移除；不需要改索引，也不需要手动删 `node_modules`。
+- **删除索引源**：只是让「发现」不再显示我们的目录，不会自动卸载已经装好的插件。
+
+---
+
+## 三、上传收录：插件作者怎么提交
+
+### 1. 上传前先准备好真实插件
+
+我们的索引不托管插件安装包。想收录前，先满足其一：
+
+**方式 A：已发布到 npm**
+
+- 包已经 `npm publish`，是真实可安装的 DSH 插件；
+- 知道精确版本号，例如 `0.1.0`、`1.2.3`；
+- 知道该版本的发布时间；
+- 包名必须是真实 npm 包名，已经发布的版本不能拿测试假名占位。
+
+**方式 B：公开 Git 仓库**
+
+- npm 尚未发布也可以，但仓库必须公开可访问；
+- 已经有一次确定的提交，并准备好完整 **40 位小写 commit SHA**；
+- 如果插件在 monorepo 子目录中，知道相对路径，例如 `packages/my-plugin`，且该目录有插件自己的 `package.json`；
+- 该提交的代码是真正完整、可安装的，不是仍在频繁变动却未验证的草稿。
+
+同时准备：
+
+- 标题和一句话简介（英文必填，中文推荐）；
+- 可公开的作者名、项目主页/仓库链接；
+- 图标（推荐）：你有权发布的 SVG 或 PNG，放在本仓库 `icons/` 下；
+- 插件实际测试支持的 DSH 范围。
+
+> 我们的仓库不接收任意附件、安装包二进制或未公开的公司内部资料。DSH 插件源码可以另外在自己的仓库托管。
+
+### 2. 获取要填的真实信息
+
+**npm 版本与发布时间：**
+
+在 PowerShell 里可查询：
 
 ```powershell
-$root = "C:\Users\21425\Documents\deepseek-harness\default-workspace\projects\dsh-plugin-index"
-New-Item -ItemType Directory -Force -Path $root | Out-Null
-Set-Location $root
-New-Item -ItemType Directory -Force -Path icons,scripts,tests\fixtures,\.github\workflows,docs | Out-Null
-New-Item -ItemType File -Force -Path .nojekyll,icons\.gitkeep | Out-Null
+$name = '你的npm包名'
+$meta = Invoke-RestMethod "https://registry.npmjs.org/$($name.Replace('/','%2F'))"
+$meta.'dist-tags'.latest
+$version = $meta.'dist-tags'.latest
+$meta.time.$version
+[DateTimeOffset]::Parse($meta.time.$version).ToUnixTimeSeconds()
 ```
 
-各文件职责：
+最后输出的整数就是索引的 `publishTimestamp`。例如发布页面显示 `2026-12-24T10:00:00Z`，换算成 Unix 秒填写，**不是毫秒，也不是日期字符串**。
 
-| 文件 | 作用 |
-|---|---|
-| `index.json` | 唯一必需的核心文件，DSH 读取它 |
-| `icons/` | 存放索引引用的插件图标 |
-| `scripts/validate-index.mjs` | 调用官方解析器，输出插件数、版本数和安装 spec |
-| `tests/` | 回归测试；`fixtures/` 是验证 npm/Git 两种写法的测试样例，**不进入正式索引** |
-| `.github/workflows/validate-index.yml` | push / PR 自动执行 `npm ci`、`npm test`、`npm run validate` |
-| `.nojekyll` | 让 GitHub Pages 原样发布静态文件，不做 Jekyll 处理 |
-| `package.json` / `package-lock.json` | 锁定官方校验器和测试依赖，保证 CI 可复现 |
-
-`package.json` 的关键部分：
-
-```json
-{
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "validate": "node scripts/validate-index.mjs index.json",
-    "test": "node --test"
-  },
-  "devDependencies": {
-    "@deepseek-ai/dsh-plugin-market-index": "0.3.0-rc.3",
-    "semver": "7.8.5"
-  }
-}
-```
-
-安装锁定的依赖：
+**Git commit：**
 
 ```powershell
-npm ci
+git rev-parse HEAD
 ```
 
-首次创建锁文件时可 `npm install`；后续和 CI 一律用 `npm ci`。`node_modules/` 已被 `.gitignore` 忽略，不提交。
+复制输出的 **40 位小写十六进制字符**。不要写 `main`、Tag 或前七位短 SHA。
 
-## 4. 编写合法的 index.json
+### 3. 准备插件条目
 
-正式项目的初始版本故意是空目录：
+索引文件是仓库里的 `index.json`。它现在的 `plugins` 是空数组，你要把自己的插件对象加进去。
 
-```json
-{
-  "format": 1,
-  "title": {
-    "en": "My DSH Plugins",
-    "zh": "我的 DSH 插件"
-  },
-  "description": {
-    "en": "Personal DeepSeek Harness plugin index.",
-    "zh": "个人维护的 DeepSeek Harness 插件索引。"
-  },
-  "plugins": []
-}
-```
-
-这是合法的 Format 1：`plugins` 可以为空。此时可以完成发布链路，但 DSH「发现」页会显示 0 个插件。**不要为了让页面有内容而发布虚构的 npm 包名或假 commit**；测试夹具只用于验证格式，绝不能被复制到正式 `index.json`。
-
-### 4.1 根字段
-
-| 字段 | 必填 | 规则 |
-|---|---:|---|
-| `format` | 是 | 必须为数字 `1` |
-| `title` | 是 | `LocalizedText`：字符串，或以语言为键的对象；对象形式必须包含 `en` |
-| `description` | 否 | 同上；中文放 `zh` |
-| `metadata` | 否 | 可选声明 `categories`、`labels`、`sortKeys`；省略时归一化为空映射 |
-| `plugins` | 是 | 数组，可为空；每项一个可安装 bundle |
-
-### 4.2 插件对象字段
-
-| 字段 | 必填 | 说明 |
-|---|---:|---|
-| `name` | 是 | npm 包名；整个索引内唯一；不能随便起展示名冒充包名 |
-| `title` | 否 | 卡片标题；缺省显示 `name` |
-| `description` | 否 | 卡片简介，可用 `{ "en": "...", "zh": "..." }` |
-| `icon` | 否 | 推荐。相对路径（如 `icons/my-plugin.svg`）或内联 data URL |
-| `author` | 否 | 作者展示名或 GitHub 用户名 |
-| `homepage` | 否 | 绝对 http(s) 介绍页地址 |
-| `repository` | 否 | 仅展示用：`{ "url": "https://github.com/...", "directory": "可选子目录" }`，不是安装来源 |
-| `metadata` | 否 | 关键词、分类、标签、排序值；引用的分类/标签/排序键必须先在根 `metadata` 声明 |
-| `versions` | 是 | **非空**版本数组，每个版本独立声明来源和兼容范围 |
-
-`metadata` 不需要可以不写；校验器会自动补 `keywords: []`、`labels: []`、`sortKeys: {}`。不要写未声明的 `category` 或 `labels`，否则报 `references undeclared id`。
-
-### 4.3 版本对象：最容易写错的四个字段
-
-每个 `versions[]` 成员包含：
-
-| 字段 | 必填 | 说明 |
-|---|---:|---|
-| `version` | 是 | 精确 SemVer，例如 `0.1.0`，不是 `v0.1.0`、`^0.1.0` 或范围；同一插件下唯一 |
-| `publishTimestamp` | 是 | 该版本发布时的 Unix **秒**，必须是整数。写 ISO 字符串、毫秒时间戳都会失败 |
-| `source` | 是 | npm 或 Git 来源，见下节 |
-| `engines` | 实际应声明 | `{"dsh": "<SemVer 范围>"}`；校验器允许省略并归一化为 `{}`，但省略等于不声明 DSH 限制，容易误装不兼容版本 |
-
-版本列表建议按 SemVer 从高到低排列。`engines.dsh` 范围不能是 `workspace:`，必须是合法 SemVer 范围。
-
-#### 预发布版兼容的坑
-
-本机运行的是 `0.3.0-rc.3`。DSH 应用兼容检查时使用 `semver.satisfies(runtime, range, { includePrerelease: true })`，但**下界仍然有效**：
-
-```text
->=0.3.0-rc.3 <0.4.0  → 匹配 0.3.0-rc.3（适合：当前实测包含 rc.3）
->=0.3.0 <0.4.0       → 不匹配 0.3.0-rc.3（只适合正式版 0.3.0 及以上）
-```
-
-因此测试夹具与示例统一改为 `>=0.3.0-rc.3 <0.4.0`。实际写插件时，按你真的测试过的版本范围填写；想让 rc.3 用户看到兼容，就必须让范围包含该预发布版本。索引里的声明不会替代插件包自己的兼容要求。
-
-## 5. 加入第一个真实插件
-
-只有真实插件就绪后才往 `plugins` 数组添加。下面字段模板在 `tests/fixtures/format1-examples.json` 中有完整的可验证版本，但示例包是虚构的。
-
-### 5.1 来源 A：npm 包
-
-适用于已 `npm publish` 且是合法 DSH bundle 的包：
+#### npm 插件模板
 
 ```json
 {
@@ -242,42 +179,22 @@ npm ci
 }
 ```
 
-注意：
-
-- 把包名、版本、时间戳、作者、链接、图标全部换成真实值；上面的 `1798243200` 只是格式示例。
-- `source: { "type": "npm" }` 可加可选 `registry` 绝对 URL；不写则用安装方默认的 npm 注册表。本次没有使用自定义 registry。
-- DSH 生成的安装 spec 是 `包名@版本`，例如真实社区包可以写成 `dsh-readprune@0.6.1`（这里仅作格式举例，不代表本索引收录它）。
-- 获取真实 `publishTimestamp` 的 PowerShell 示例：
-
-  ```powershell
-  $name = 'your-plugin-package-name'
-  $version = '0.1.0'
-  $meta = Invoke-RestMethod "https://registry.npmjs.org/$($name.Replace('/','%2F'))"
-  [DateTimeOffset]::Parse($meta.time.$version).ToUnixTimeSeconds()
-  ```
-
-- npm 上必须确实能解析到这个 `name@version`，否则格式虽然合法，安装时仍会失败。
-
-### 5.2 来源 B：Git 仓库 / monorepo 子目录
-
-插件没发 npm 时，可以固定到一个 commit：
+#### Git 插件模板
 
 ```json
 {
   "name": "your-plugin-package-name",
   "title": { "en": "Your Git Plugin", "zh": "你的 Git 插件" },
+  "description": { "en": "What it does.", "zh": "它做什么。" },
+  "icon": "icons/your-plugin.svg",
   "author": "your-github-username",
-  "repository": {
-    "url": "https://github.com/your-github-username/your-plugin-monorepo",
-    "directory": "packages/your-plugin"
-  },
   "versions": [
     {
       "version": "0.2.0",
       "publishTimestamp": 1798243200,
       "source": {
         "type": "git",
-        "url": "https://github.com/your-github-username/your-plugin-monorepo",
+        "url": "https://github.com/your-github-username/your-plugin",
         "commit": "0123456789abcdef0123456789abcdef01234567",
         "path": "packages/your-plugin"
       },
@@ -287,237 +204,195 @@ npm ci
 }
 ```
 
-硬规则：
+上面的包名、链接、时间戳和 commit 都是**格式占位示例**，上传时必须换成你自己的真实值。如果插件直接在仓库根目录，Git 模板中的 `path` 可以省略。
 
-1. `source.url` 必须是规范 `https://` 地址，**不能写 `git+https://...`**，不能带用户名密码、查询串或片段。`source` 只负责安装；`repository` 只负责展示，两者不要混淆。
-2. `source.commit` 必须是 **40 位小写十六进制 SHA**，不能写分支 `main`、Tag `v0.2.0` 或短 SHA。可在仓库执行 `git rev-parse HEAD` 取得。
-3. `source.path` 可省略（包在仓库根时）；有子目录时写相对 POSIX 路径，不带前导 `/`、不能有 `.` 或 `..` 段。
-4. pnpm 安装的最终 spec 由 DSH 生成，形如：
+### 4. 上传时最常填错的字段
 
-   ```text
-   git+https://github.com/your-github-username/your-plugin-monorepo.git#0123456789abcdef0123456789abcdef01234567&path:/packages/your-plugin
+| 字段 | 正确写法 | 常见错误 |
+|---|---|---|
+| `name` | 真实 npm 包名，索引内不能重复 | 写成中文标题或与包名不一致 |
+| `version` | 精确 SemVer，如 `0.1.0` | `v0.1.0`、`^0.1.0`、`latest` |
+| `publishTimestamp` | 发布时的 Unix **秒**，整数 | 漏写、写日期字符串、写毫秒 |
+| `source.type: "npm"` | DSH 从 npm 下载该精确版本 | 包根本没发布就写 npm 来源 |
+| Git `source.url` | `https://github.com/owner/repo` | 写成 `git+https://...`（这是安装时 DSH 自己生成的格式）；带账号密码、`?`、`#` |
+| Git `commit` | 40 位小写 SHA | 写 `main`、短 SHA、大写 |
+| Git `path` | 相对路径如 `packages/foo` | 前导 `/`、反斜杠、`..` |
+| `icon` | 相对本索引的 `icons/xxx.svg`，并真实上传该文件 | 写本地路径 `C:\...` 或引用不存在的文件 |
+| `engines.dsh` | 你实际支持的范围，例如 `>=0.3.0-rc.3 <0.4.0` | 写 `>=0.3.0 <0.4.0` 却声称兼容预发布 `0.3.0-rc.3`；实际并不匹配 |
+
+`engines.dsh` 的预发布细节：`>=0.3.0-rc.3 <0.4.0` 包含当前 `0.3.0-rc.3`；`>=0.3.0 <0.4.0` 只覆盖正式版 `0.3.0` 及以上，不包含 rc 预发布版。请按插件真实测试情况填写，不要为了上架虚假扩大范围。
+
+### 5. 选择上传方式
+
+仓库所有者为 **Moxuan2025**。其他人没有直接写权限，需要 **Fork + Pull Request**；仓库所有者可以直接提交到 `main`。
+
+#### 方式一：全程在 GitHub 网页上传（适合不熟悉 Git 的作者）
+
+1. 登录 GitHub，打开 <https://github.com/Moxuan2025/dsh-plugin-index>，点右上角 **Fork**，创建自己的副本。
+2. 在你的 fork 中进入 `icons/` → **Add file → Upload files**，上传图标文件，提交到你的 `main`。没有图标可跳过，但推荐提供。
+3. 回到你的 fork 根目录，点开 `index.json` → 铅笔图标 **Edit**。
+4. 把插件对象加入 `"plugins": [ … ]` 数组。只有一项时形如：
+
+   ```json
+   "plugins": [
+     {
+       "name": "your-plugin-package-name",
+       "title": { "en": "Your Plugin", "zh": "你的插件" },
+       "description": { "en": "What it does.", "zh": "它做什么。" },
+       "icon": "icons/your-plugin.svg",
+       "author": "your-github-username",
+       "versions": [
+         {
+           "version": "0.1.0",
+           "publishTimestamp": 1798243200,
+           "source": { "type": "npm" },
+           "engines": { "dsh": ">=0.3.0-rc.3 <0.4.0" }
+         }
+       ]
+     }
+   ]
    ```
 
-   这里出现的 `git+` 是**生成结果**，千万不要把它抄回 `source.url`。
-5. 该 commit 必须真实存在且可被安装方访问。索引格式通过不代表 pnpm 一定能构建成功，发布前应先在测试 profile 验证包的安装与运行。
+   再添加第二个插件时，用英文逗号分隔两个 `{ ... }` 对象。注意保持 JSON 合法：不能有注释、尾随逗号，字符串必须用双引号。
+5. 页面底部填写提交说明，例如 `Add my-plugin to index`，选择提交到你的 fork 的 `main`。
+6. 打开你的 fork 首页，点 **Contribute → Open pull request**（或进入原仓库 Pull requests → New pull request，比较 `Moxuan2025:main` 与你的 `main`），填写标题和说明后创建 PR。
+7. 等待自动校验与维护者审核。需要修改时直接继续往你的 fork `main` 提交，PR 会自动更新。
 
-### 5.3 图标
+#### 方式二：本地编辑后提交 PR（推荐，方便本地校验）
 
-1. 把原创或有权使用的图标文件放到 `icons/`，例如 `icons/your-plugin.svg`。
-2. 在插件对象写 `"icon": "icons/your-plugin.svg"`。HTTP(S) 索引会以 `index.json` 的 URL 为基准解析相对路径；也支持绝对 HTTPS 或 base64 `data:`（内联解码上限 32 KiB）。
-3. 推送到 Pages 后直接访问图标 URL，确认返回 200 且内容正确。校验器只校验引用语法和来源，不会检查文件是否真的存在。
-
-### 5.4 同一插件多个版本
-
-`versions` 可以列出多个真实版本，每个都带自己的 `version`、`publishTimestamp`、`source`、`engines`。Git 来源每个版本固定各自 commit；npm 来源各版本各自时间戳。DSH 会根据兼容性、是否预发布等决定默认推荐版本，校验器会按 SemVer 降序归一化输出。
-
-## 6. 用官方校验器验证
-
-在项目根执行：
+先在 GitHub 网页把 `Moxuan2025/dsh-plugin-index` Fork 到自己的账号，然后把**自己的 fork** 克隆到本地（把 `<你的GitHub用户名>` 换成真实用户名）：
 
 ```powershell
+git clone https://github.com/<你的GitHub用户名>/dsh-plugin-index.git
+Set-Location dsh-plugin-index
+git checkout -b add-my-plugin
+```
+
+1. 把图标放到 `icons/`。
+2. 编辑 `index.json`，添加插件对象。
+3. 安装锁定依赖并验证：
+
+   ```powershell
+   npm ci
+   npm test
+   npm run validate
+   ```
+
+   看到 `OK format-1` 且测试全部通过才提交。`npm run validate` 会列出根据你的条目生成的安装 spec。
+4. 提交并推送自己的分支：
+
+   ```powershell
+   git add index.json icons/
+   git commit -m "Add my-plugin to index"
+   git push -u origin add-my-plugin
+   ```
+
+5. 到 GitHub 上从你的 fork 分支 `add-my-plugin` 向原仓库 `Moxuan2025/dsh-plugin-index:main` 发起 Pull Request。
+
+#### 方式三：仓库所有者直接发布
+
+只有拥有写权限的维护者（仓库所有者 `Moxuan2025`）可以跳过 Fork：
+
+```powershell
+npm ci
 npm test
 npm run validate
+git add index.json icons/
+git commit -m "Add my-plugin to index"
+git push origin main
 ```
 
-本项目当前实测结果：
+推送后等待自动校验与 Pages 发布。
+
+### 6. 上传后的审核标准
+
+维护者至少会检查：
+
+- JSON 通过官方格式校验，自动测试通过；
+- 插件确实是 DSH 可安装的包，版本或 commit 真实可达；
+- 标题、简介、作者、仓库链接真实且无明显误导；
+- 图标存在、格式正常、没有侵权或不当内容；
+- 不包含恶意行为线索、窃取凭据、隐藏安装脚本等风险；
+- 不在索引里放广告、无关内容或虚构条目。
+
+审核通过后合并即发布；有问题会在 PR 中留言。是否收录由维护者决定，不保证所有提交都被接受。
+
+---
+
+## 四、上传后会发生什么
 
 ```text
-✔ the published index.json satisfies the DSH 0.3.0-rc.3 format-1 validator
-✔ fixtures cover npm and pinned Git monorepo sources
-✔ unsafe or incomplete entries are rejected
-✔ declared example ranges match the target DSH prerelease correctly
-ℹ tests 4
-ℹ pass 4
-ℹ fail 0
-
-OK format-1: "My DSH Plugins"
-Index URL: https://moxuan2025.github.io/dsh-plugin-index/index.json
-Plugins: 0; versions: 0
+作者提交 PR / 维护者 push 到 main
+            │
+            ▼
+GitHub Actions 自动执行 npm ci、npm test、npm run validate
+            │ 通过并合并
+            ▼
+GitHub Pages 重新生成并部署静态 index.json 与 icons/
+            │ 通常几十秒，CDN 缓存可能更久
+            ▼
+用户 DSH「发现」刷新后看到新卡片 → 点击安装 → DSH 从 npm/Git 下载
 ```
 
-测试不只对正式 `index.json` 做 `JSON.parse`，还验证：
-
-- 正式索引满足官方 Format 1；
-- npm 测试条目被生成 `dsh-example-npm-plugin@0.1.0`；
-- Git monorepo 测试条目被生成带 commit 和 `path:/packages/...` 的安装 spec；
-- 缺少 `publishTimestamp`、`source.url` 带 `git+https://`、提交短 SHA 会被官方解析器拒绝；
-- 示例兼容范围能匹配当前预发布版，而误写成 `>=0.3.0 <0.4.0` 不会匹配 `0.3.0-rc.3`。
-
-也可以显式指定 URL 查看归一化后的安装目标：
+上传后可以这样确认线上已经生效：
 
 ```powershell
-node scripts/validate-index.mjs tests/fixtures/format1-examples.json https://example.github.io/dsh-plugin-index/index.json
-```
-
-### 本地静态访问预检
-
-在项目根启动临时服务器：
-
-```powershell
-python -m http.server 4173 --bind 127.0.0.1 --directory .
-```
-
-另开终端：
-
-```powershell
-curl.exe -sS -D - -o NUL http://127.0.0.1:4173/index.json
-```
-
-本次实战观察到 `HTTP/1.0 200 OK`、`Content-type: application/json`、响应体 SHA-256 与磁盘文件一致。测完结束临时服务器（Ctrl+C）。
-
-## 7. 提交 Git 并推送到 GitHub
-
-### 7.1 本地初始化与提交
-
-仓库已初始化，以下为等效步骤：
-
-```powershell
-git init -b main
-git config user.name "Moxuan2025"
-git config user.email "216471280+Moxuan2025@users.noreply.github.com"
-git add --all
-git diff --cached --check
-git commit -m "Initial DSH plugin index project"
-```
-
-提交前确认 `git status --short` 未包含 `node_modules/`、私钥、Token、临时日志。`.gitignore` 已忽略依赖、环境文件和系统噪声。
-
-### 7.2 创建远端并推送
-
-本机用 GitHub CLI 完成登录和创建仓库。`gh auth login --hostname github.com --git-protocol ssh --web --skip-ssh-key` 会进入设备授权；本次已授权账号 `Moxuan2025`，Token 保存在系统凭据存储并由 gh 自动刷新。
-
-```powershell
-gh repo create Moxuan2025/dsh-plugin-index --public --description "Personal DeepSeek Harness (DSH) Format 1 plugin index published via GitHub Pages"
-git remote add origin git@github.com:Moxuan2025/dsh-plugin-index.git
-git config core.sshCommand "ssh -i C:/Users/21425/.ssh/id_ed25519_dsh_github -o IdentitiesOnly=yes"
-git push -u origin main
-```
-
-`core.sshCommand` 只配置在本仓库，明确使用专用 SSH 密钥；不会把私钥写入仓库。推送后用 `git ls-remote origin refs/heads/main` 对比本地 `git rev-parse HEAD`，一致即成功。本次初始上线提交为 `cdd0aa4`（后续文档/测试修订会继续提交）。
-
-## 8. 开启 GitHub Pages 并验收
-
-### 8.1 两种等价方式
-
-**网页手动：** 仓库 Settings → Pages → Build and deployment → Source 选 **Deploy from a branch** → Branch `main` → 目录 `/ (root)` → Save。
-
-**命令行（本次采用）：**
-
-```powershell
-$payload = '{"source":{"branch":"main","path":"/"}}'
-$payload | gh api --method POST -H "Accept: application/vnd.github+json" repos/Moxuan2025/dsh-plugin-index/pages --input -
-```
-
-返回关键字段：
-
-```json
-{
-  "html_url": "https://moxuan2025.github.io/dsh-plugin-index/",
-  "build_type": "legacy",
-  "source": { "branch": "main", "path": "/" },
-  "https_enforced": true
-}
-```
-
-### 8.2 等待构建并检查状态
-
-```powershell
-gh api repos/Moxuan2025/dsh-plugin-index/pages/builds/latest --jq '{status, commit, updated_at}'
+# 查看校验和 Pages 工作流
 gh run list -R Moxuan2025/dsh-plugin-index --limit 5
+
+# 查看线上索引里的插件名和版本
+$index = Invoke-RestMethod 'https://moxuan2025.github.io/dsh-plugin-index/index.json'
+$index.plugins | Select-Object name, @{n='versions';e={$_.versions.version -join ', '}}
 ```
 
-本次状态从 `building` 变为 `built`；`pages-build-deployment` 和 `Validate plugin index` 两个运行都成功，线上 `Last-Modified` 对应最新提交。
+也可以直接浏览器打开索引 URL，或用 PowerShell 请求确认。
 
-### 8.3 必须验证最终 URL
+发布需要时间，不要刚点完合并就反复重装；先确认 Pages 工作流和线上 JSON 已包含你的插件。
 
-```powershell
-curl.exe -sS -D - https://moxuan2025.github.io/dsh-plugin-index/index.json
-```
+---
 
-本次实测：
+## 五、更新、下架与常见问题
 
-```text
-HTTP/1.1 200 OK
-Content-Type: application/json; charset=utf-8
-Access-Control-Allow-Origin: *
-（没有 Location 重定向；响应体就是 index.json）
-```
+### 我是作者，发布了新版本怎么更新？
 
-要点：
+- **npm 插件**：仍在原插件对象的 `versions` 数组中加入新版本；建议保留旧版本条目以便回退。每个版本写自己的 `version`、新 `publishTimestamp` 和 `engines.dsh`，重新提 PR 或由维护者提交推送。
+- **Git 插件**：为新版本添加新条目，`version` 更新，`commit` 指向新的完整 SHA，`path` 按需要填写。不要偷偷修改旧版本的 commit 冒充旧版。
+- 改了图标：上传新图标文件并提交 PR；若更换文件名，记得同步更新 `icon`。
+- 合并并完成 Pages 部署后，用户回到「发现」获取新版。
 
-- DSH 必须填**包含 `/index.json` 的完整文件 URL**；目录地址或旧链接可能 301/302，DSH 抓取使用 `redirect: 'error'`，不会跟随。
-- URL 不要带 `?`、`#`、用户名或密码；使用干净的 HTTPS 地址。
-- GitHub Pages 首次发布需要几十秒，CDN 有缓存，刚推送后可能短暂看到旧版或 404。等待 `built` 并稍后重试。
-- 默认索引读取上限是 128 MiB；个人索引远低于该值，但不要把大二进制塞进 JSON。
+### 想下架自己的插件怎么办？
 
-## 9. 在 DSH 中发现并安装自己的插件
+在 GitHub 提 Issue 或 PR 联系维护者：从 `index.json` 删除对应插件对象（或该版本），说明下架原因。合并发布后，新用户看不到；**索引下架不会自动卸载已安装用户的本地副本**，他们仍需在 DSH 中自行卸载插件。
 
-1. 打开 DSH **插件**页面，确认实验性插件市场的**自定义插件索引**已开启。本机已启用 `@deepseek-ai/dsh-experimental-plugin-market-bundle`，所以能看到「发现」。
-2. 进入**发现 → 添加索引源**，粘贴：
+### 普通用户常见问题
 
-   ```text
-   https://moxuan2025.github.io/dsh-plugin-index/index.json
-   ```
-
-3. 保存。索引源保存在当前 `desktop` profile；其他 profile 需要各自添加。
-4. 当前正式索引为空，所以看到 0 个插件是**正常现象**。加入真实条目、推送并等 Pages 更新后，卡片才出现。
-5. 有真实条目时，卡片应显示标题、简介、图标和版本。点安装时核对确认框来源：npm 对应 `<name>@<version>`；Git 对应固定 `<commit>` 和 `path`。DSH 会按 `engines.dsh` 计算兼容性。
-6. 也可以让 agent 使用内置的 `plugin_market` 工具查询已添加索引。只添加你信任的索引源；索引标题、作者、图标都不是官方背书。
-
-本次交付只验证到 Pages URL 直接返回我的索引，没有向你的 DSH profile 自动写入这个新索引源；按上面三次点击添加即可。
-
-## 10. 日常维护与更新流程
-
-每次新增插件或版本，按固定流程走：
-
-1. 准备真实包：npm 已发布精确版本，或 Git 仓库已有可访问 commit。
-2. 下载/更新图标到 `icons/`，确认有发布权。
-3. 编辑 `index.json`：写真实名称、标题、简介、作者、版本、整数 `publishTimestamp`、正确来源和实际兼容的 `engines.dsh`。
-4. 本地执行 `npm test`、`npm run validate`；如果改动了校验逻辑或图标引用，再本地静态服务确认。
-5. `git diff --check`，检查 `git diff` 没带入敏感信息或假数据。
-6. `git add ...` → `git commit -m "docs/index: add <plugin> <version>"` → `git push`。
-7. GitHub Actions 自动校验；Pages 自动重建。等 `built` 后 curl 线上 URL 确认新版本 JSON。
-8. 在 DSH「发现」刷新，核对安装来源。真正安装测试建议先在非关键 profile 或备份后验证。
-
-更新 npm 版本时只需添加新版本条目（或按策略替换旧版本）；更新 Git 版本必须更新到新的完整 commit。不要覆盖已发布版本的时间戳或把旧 commit 指向新代码。`icons/`、`README`、测试夹具等改动同样走提交推送；测试夹具永远不复制到正式索引。
-
-本项目当前采用**手动维护 index.json + CI 校验**。自动从 `plugins.txt` 生成并非必需，且本机版本的官方生成器没有可直接安装的 npm 发布包，因此没有伪造或启用一套未经验证的自动生成流程。
-
-## 11. 常见问题排查
-
-| 现象/报错 | 原因 | 处理 |
+| 现象 | 可能原因 | 解决办法 |
 |---|---|---|
-| `$.plugins[0].versions[0].publishTimestamp must be an integer…` | 漏写时间戳、写成 ISO 字符串或毫秒 | 填发布时间的 Unix 秒整数 |
-| `source.url must use https:` 或 `must be a canonical URL` | Git `source.url` 写了 `git+https://…`、不是规范 URL | 去掉 `git+`、凭据、查询串、片段 |
-| `commit must be a lowercase 40-hex-digit commit SHA` | 用了分支、Tag、短 SHA 或大写 | `git rev-parse HEAD` 取完整小写 SHA |
-| `versions must be a non-empty array` / `duplicates …` | 没列版本或同版本重复 | 每个插件至少一个精确且唯一的 SemVer |
-| `name must be a valid npm package name` / `duplicates …` | 包名不合法或索引内重复 | 使用真实 npm 包名，索引内唯一 |
-| `icon` 解析失败 | 相对路径解析到非 HTTPS 或异常 origin | HTTP(S) 索引用同源相对路径，或绝对 HTTPS/data URL |
-| 线上索引 HTTP 404 | Pages 尚未构建完成、未启用、分支/目录错误 | 查 `pages/builds/latest`，确认 `main` + `/`，等构建完成 |
-| 线上返回 301/302、HTML 或安全拦截 | 填了目录 URL、错误路径、私有/不存在仓库 | 用完整干净的 `/index.json` 公网 HTTPS 地址，确认 200 JSON 且无 Location |
-| 「发现」仍显示 0 个 | 正式索引确实为空、加错 profile、Pages/CDN 缓存未刷新 | 看线上 JSON 的 `plugins` 数量；在 desktop 添加；稍后刷新 |
-| 卡片出现但安装失败 | 索引格式合法 ≠ 包可安装：版本未发布、Git commit 不存在、包不是合法 DSH bundle、依赖构建失败 | 核对精确版本/commit/path/registry，先在隔离环境验证插件包本身 |
-| DSH 判为不兼容 | `engines.dsh` 未覆盖 `0.3.0-rc.3`；或插件自身限制不满足 | 实测 rc.3 通过后写 `>=0.3.0-rc.3 <0.4.0`；不要假报兼容 |
-| Actions `Validate plugin index` 失败 | 索引违反 Format 1、测试失败、锁文件不一致 | 本地 `npm ci && npm test && npm run validate` 重现并修复后提交 |
-| 页面更新慢 | Pages 重新构建/CDN 缓存 | 查最新构建提交与线上 Last-Modified，稍等重试 |
+| 添加索引成功但列表为空 | 正式索引当前确实还没收录真实插件 | 等作者按第三节上传，或在 GitHub 查看线上 `index.json` 的 `plugins` |
+| 提示索引源失败 / `fetch-failed` / `invalid-index` | URL 少了 `/index.json`、多了空格或标点、网络问题、Pages 尚未就绪 | 精确复制本文开头 URL；浏览器直接打开确认能显示 JSON；稍后重试 |
+| 卡片出现但点安装失败 | 作者填的 npm 版本不存在、Git commit/子目录不可访问、包自身依赖安装失败、网络/权限问题 | 将错误反馈给作者或索引维护者；不要以为卡片出现就一定可装 |
+| 提示不兼容 | 版本 `engines.dsh` 不包含你的 DSH 版本，或插件自身限制 | 更新 DSH 或选择兼容版本；请作者补充实际支持范围 |
+| 找不到刚上传的插件 | Pages 还在构建、CDN 缓存、DSH 缓存或加错 profile | 查 Actions/线上 JSON；确认 desktop；稍后刷新「发现」 |
+| 想要旧版本 | DSH 通常默认推荐最高兼容稳定版 | 与作者/维护者确认旧版本仍列入 `versions`，不要自行改源 |
 
-## 12. 安全边界与上线检查清单
+### 上传者常见报错
 
-- [x] 本地项目独立 Git 仓库，分支 `main`，`.gitignore` 排除依赖/环境密钥。
-- [x] 官方 `0.3.0-rc.3` 校验器锁定版本，本地测试通过，CI 通过。
-- [x] `index.json` 是合法 Format 1；当前为空索引，没有发布虚构样例。
-- [x] 仓库公开：<https://github.com/Moxuan2025/dsh-plugin-index>。
-- [x] Pages：`main` 分支 `/` 根目录、HTTPS、状态 `built`。
-- [x] 线上索引 `<https://moxuan2025.github.io/dsh-plugin-index/index.json>` 直接 200 JSON，无重定向。
-- [ ] 已加入至少一个真实且经过安装验证的自定义插件（待提供真实插件后完成）。
-- [ ] 已在 DSH desktop profile 的「发现 → 添加索引源」填写线上 URL（按需操作）。
+| 报错/失败 | 直接原因 | 修复 |
+|---|---|---|
+| `$.plugins[…]` 路径报错 | JSON 语法或字段违反 Format 1 | 按报错路径修正，重新跑 `npm run validate` |
+| `publishTimestamp must be an integer…` | 漏写、ISO 字符串或毫秒 | 填 Unix 秒整数 |
+| `must use https:` / `must be a canonical URL` | Git `source.url` 写了 `git+` 或非规范 URL | 只写 `https://github.com/owner/repo` |
+| `commit must be a lowercase 40-hex-digit commit SHA` | commit 非完整小写 SHA | `git rev-parse HEAD` 重新取 |
+| `icon` 报错或图片不显示 | 路径、来源不对或文件没上传 | 用 `icons/…` 相对路径，上传真实文件，线上检查 |
+| Actions 校验失败 | 本地没过或锁文件不一致 | 本地 `npm ci && npm test && npm run validate` 再提交 |
 
-安全提醒：
+---
 
-- GitHub Pages 是公开的，索引、图标和提交历史任何人可读。不要放内部地址、密钥、个人隐私或无权公开的资料。
-- 不要在他人的索引里安装来源不明的包；只收录自己控制或审计过的插件，并核对 npm scope/registry、Git 仓库、commit。
-- 索引是第三方内容，DSH 只做格式与兼容性处理，不担保代码安全、不验证作者/标题/下载真实性。
-- 索引文件、测试和文档可以公开；SSH 私钥和 gh 登录 Token 永远不能进入仓库或工作区文档。
+## 六、安全注意事项
 
-至此，一条从本地索引 → 官方校验 → Git 提交 → GitHub Pages → DSH 发现的静态、低维护发布链路已经跑通。下一步只需要把真实插件的版本信息加入 `plugins` 数组。
+- **用户**：只安装你信任的插件。卡片上的名称和图标由上传者填写，DSH 只校验格式，不会担保插件行为。留意权限、网络访问、脚本和作者信誉；涉及凭据的插件尤其谨慎。
+- **作者**：只上传你有权公开的代码、描述、链接和图标；不要泄露用户数据、密钥、Token、内部地址。npm/Git 安装包的实际安全由作者和维护者负责，索引收录不是安全认证。
+- **所有人**：公开索引和 GitHub 仓库任何人可见；私钥、API Key、密码不要写进条目、Issue、PR 或截图。
+- 发现恶意、侵权或失效条目，请通过仓库 Issues 联系维护者处理。
+
+一句话总结：**用户只需添加一次索引源，在「发现」里点安装；作者先把插件发布到 npm 或公开 Git 仓库，再通过 Fork + PR 把自己的收录条目和图标上传到本仓库，合并上线后即可被下载安装。**

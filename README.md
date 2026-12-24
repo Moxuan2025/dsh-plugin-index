@@ -2,7 +2,7 @@
 
 个人 DeepSeek Harness（DSH）插件索引。索引是一份静态的 **Format 1 UTF-8 JSON**，通过 GitHub Pages 发布后，DSH 的「发现」标签页可以直接读取。
 
-> 从零搭建、校验、发布到在 DSH 中接入的完整实战教程见 **[docs/tutorial.md](docs/tutorial.md)**。
+> 面向使用者和插件作者的教程见 **[docs/tutorial.md](docs/tutorial.md)**：如何添加索引源、搜索并安装插件，以及如何上传/提交自己的插件、更新和下架。
 
 > 当前状态：项目脚手架、格式校验和测试已完成；`index.json` 是**合法的空索引**，等待加入真实插件。测试夹具里的示例包没有发布，也**不会**出现在正式索引中。
 >

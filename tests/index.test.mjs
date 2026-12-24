@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { MarketIndexError, marketInstallTarget, parseMarketIndex } from '@deepseek-ai/dsh-plugin-market-index'
+import semver from 'semver'
 
 const INDEX_URL = 'https://example.github.io/dsh-plugin-index/index.json'
 
@@ -82,4 +83,11 @@ test('unsafe or incomplete entries are rejected', () => {
     commit: 'abc123',
   }
   assert.throws(() => parseMarketIndex(shortCommit, INDEX_URL), MarketIndexError)
+})
+
+test('declared example ranges match the target DSH prerelease correctly', () => {
+  const runtime = '0.3.0-rc.3'
+  // DSH checks engines.dsh with semver includePrerelease: true. The lower bound still matters.
+  assert.equal(semver.satisfies(runtime, '>=0.3.0 <0.4.0', { includePrerelease: true }), false)
+  assert.equal(semver.satisfies(runtime, '>=0.3.0-rc.3 <0.4.0', { includePrerelease: true }), true)
 })

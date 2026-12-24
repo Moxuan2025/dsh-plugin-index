@@ -2,6 +2,8 @@
 
 个人 DeepSeek Harness（DSH）插件索引。索引是一份静态的 **Format 1 UTF-8 JSON**，通过 GitHub Pages 发布后，DSH 的「发现」标签页可以直接读取。
 
+> 从零搭建、校验、发布到在 DSH 中接入的完整实战教程见 **[docs/tutorial.md](docs/tutorial.md)**。
+
 > 当前状态：项目脚手架、格式校验和测试已完成；`index.json` 是**合法的空索引**，等待加入真实插件。测试夹具里的示例包没有发布，也**不会**出现在正式索引中。
 >
 > GitHub 仓库：<https://github.com/Moxuan2025/dsh-plugin-index> · Pages 索引 URL：<https://moxuan2025.github.io/dsh-plugin-index/index.json>
@@ -55,7 +57,7 @@ node scripts/validate-index.mjs index.json https://moxuan2025.github.io/dsh-plug
   - `version`：精确 SemVer，例如 `0.1.0`；同一插件内不得重复；
   - `publishTimestamp`：**必填整数**，该版本发布时间的 Unix 秒（不是毫秒）。这是示例方案容易漏掉的字段；
   - `source`：安装来源；
-  - `engines`：对象，通常写 `{"dsh": ">=0.3.0 <0.4.0"}` 声明兼容范围。版本列表建议按 SemVer 从高到低排列。
+  - `engines`：对象，用 `engines.dsh` 声明实际支持的 DSH 范围。本机是预发布版 `0.3.0-rc.3`；DSH 兼容检查虽然允许预发布参与匹配，但 `>=0.3.0 <0.4.0` 的下界仍高于 `0.3.0-rc.3`，会判为不兼容。要以当前版本实测为准时写 `{"dsh": ">=0.3.0-rc.3 <0.4.0"}`；只支持正式版则写 `>=0.3.0 <0.4.0`，不要两种混用。版本列表建议按 SemVer 从高到低排列。
 - `source.type: "npm"`：DSH 安装 `包名@版本`，例如 `dsh-readprune@0.6.1`。可选 `source.registry` 必须是绝对 http(s) 注册表 URL。
 - `source.type: "git"`：
   - `source.url` 必须是**规范的 `https://` 仓库地址**，不能带 `git+` 前缀、凭据、查询串或片段，例如 `https://github.com/owner/monorepo`；
@@ -83,7 +85,7 @@ node scripts/validate-index.mjs index.json https://moxuan2025.github.io/dsh-plug
       "version": "0.1.0",
       "publishTimestamp": 1798243200,
       "source": { "type": "npm" },
-      "engines": { "dsh": ">=0.3.0 <0.4.0" }
+      "engines": { "dsh": ">=0.3.0-rc.3 <0.4.0" }
     }
   ]
 }
@@ -122,4 +124,5 @@ node scripts/validate-index.mjs index.json https://moxuan2025.github.io/dsh-plug
 - `npm test`：3 项测试全部通过。
 - `npm run validate`：正式 `index.json` 通过 Format 1 校验。
 - 测试证明：完整的 npm 条目通过；带 40 位 commit 和 `path` 的 Git monorepo 条目通过；缺少 `publishTimestamp`、使用 `git+https` 前缀或短 SHA 的条目被官方校验器拒绝。
+- 兼容范围测试：`>=0.3.0-rc.3 <0.4.0` 在本机 `0.3.0-rc.3` 上通过 SemVer 检查；`>=0.3.0 <0.4.0` 不包含该预发布版本，只适用于正式版 `0.3.0` 及以上。
 - GitHub Actions 与线上 Pages 的实际状态以仓库 Actions 页面及索引 URL 的 HTTP 响应为准。

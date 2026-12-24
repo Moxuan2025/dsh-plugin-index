@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Format 1 Examples",
+    "zh": "Format 1 示例"
+  },
+  "description": {
+    "en": "Test-only fixtures. These example packages are not published.",
+    "zh": "仅用于测试的样例，其中示例包并未发布。"
+  },
+  "metadata": {
+    "categories": {
+      "tools": {
+        "title": {
+          "en": "Tools",
+          "zh": "工具"
+        }
+      }
+    },
+    "labels": {
+      "example": {
+        "title": {
+          "en": "Example",
+          "zh": "示例"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-example-npm-plugin",
+      "title": {
+        "en": "Example npm Plugin",
+        "zh": "示例 npm 插件"
+      },
+      "description": {
+        "en": "Fixture demonstrating an npm source.",
+        "zh": "演示 npm 来源的测试样例。"
+      },
+      "icon": "icons/example-npm.svg",
+      "author": "example-author",
+      "homepage": "https://example.com/dsh-example-npm-plugin",
+      "repository": {
+        "url": "https://github.com/example/dsh-example-npm-plugin"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798243200,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.3.0 <0.4.0"
+          }
+        }
+      ],
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "example",
+          "npm"
+        ],
+        "labels": [
+          "example"
+        ]
+      }
+    },
+    {
+      "name": "dsh-example-git-plugin",
+      "title": {
+        "en": "Example Git Plugin",
+        "zh": "示例 Git 插件"
+      },
+      "description": {
+        "en": "Fixture demonstrating a package inside a Git monorepo.",
+        "zh": "演示 Git monorepo 子目录来源的测试样例。"
+      },
+      "author": "example-author",
+      "repository": {
+        "url": "https://github.com/example/dsh-plugin-monorepo",
+        "directory": "packages/dsh-example-git-plugin"
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798243200,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/example/dsh-plugin-monorepo",
+            "commit": "0123456789abcdef0123456789abcdef01234567",
+            "path": "packages/dsh-example-git-plugin"
+          },
+          "engines": {
+            "dsh": ">=0.3.0 <0.4.0"
+          }
+        }
+      ],
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "example",
+          "monorepo"
+        ],
+        "labels": [
+          "example"
+        ]
+      }
+    }
+  ]
+}

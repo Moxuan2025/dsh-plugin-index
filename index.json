@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "title": {
+    "en": "My DSH Plugins",
+    "zh": "我的 DSH 插件"
+  },
+  "description": {
+    "en": "Personal DeepSeek Harness plugin index.",
+    "zh": "个人维护的 DeepSeek Harness 插件索引。"
+  },
+  "plugins": []
+}

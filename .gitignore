@@ -1,0 +1,20 @@
+# Installed dependencies
+node_modules/
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and temporary files
+*.log
+.tmp/
+coverage/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

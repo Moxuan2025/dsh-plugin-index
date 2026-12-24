@@ -1,0 +1,17 @@
+{
+  "name": "dsh-plugin-index",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal DeepSeek Harness plugin index published as a static format-1 index.json through GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-index.mjs index.json",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-plugin-market-index": "0.3.0-rc.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

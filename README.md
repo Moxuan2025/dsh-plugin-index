@@ -4,7 +4,7 @@
 
 > 面向使用者和插件作者的教程见 **[docs/tutorial.md](docs/tutorial.md)**：如何添加索引源、搜索并安装插件，以及如何上传/提交自己的插件、更新和下架。
 
-> 当前状态：项目脚手架、格式校验和测试已完成；`index.json` 是**合法的空索引**，等待加入真实插件。测试夹具里的示例包没有发布，也**不会**出现在正式索引中。
+> 当前状态：已收录首个真实插件 **`dsh-jianhao-deskpet@0.1.0`（建豪桌面宠物）**，来源为公开 Git 仓库的固定 commit。测试夹具里的示例包没有发布，也**不会**出现在正式索引中。
 >
 > GitHub 仓库：<https://github.com/Moxuan2025/dsh-plugin-index> · Pages 索引 URL：<https://moxuan2025.github.io/dsh-plugin-index/index.json>
 
@@ -115,7 +115,7 @@ node scripts/validate-index.mjs index.json https://moxuan2025.github.io/dsh-plug
 1. 打开 DSH **插件** 页面，确认实验性区域的**自定义插件索引**开启，能看到**发现**标签页。
 2. 在**发现 → 添加索引源**粘贴上面的完整 `index.json` URL 并保存。
 3. 索引源按 profile 保存；在 `desktop` 添加的不会自动出现在别的 profile。
-4. 当前正式索引为空，所以接入后看到 0 个插件是预期行为；添加真实条目、提交推送并等 Pages 更新后，卡片才会出现。
+4. 当前正式索引已收录 `dsh-jianhao-deskpet@0.1.0`（仅 Windows，需要 Python 3.10+ 与 Pillow）。添加真实条目、提交推送并等 Pages 更新后，新卡片才会出现。
 
 索引是第三方内容。DSH 校验格式但不为标题、作者、图标背书；安装前核对来源与实际 npm 包/Git commit，只添加可信索引，不把测试夹具复制进正式索引。
 

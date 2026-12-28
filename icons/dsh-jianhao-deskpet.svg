@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Original artwork for the Jianhao desktop pet. Flat shapes only; no background tile. -->
+  <!-- Off-white hooded jacket -->
+  <path d="M5 33.5 C5.2 28 9.4 25.3 13.7 24.4 L22.3 24.4 C26.6 25.3 30.8 28 31 33.5 Z" fill="#FBF6EA" stroke="#594942" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M15.2 24.8 C15.6 27.2 17 28.2 18 28.2 C19 28.2 20.4 27.2 20.8 24.8" fill="none" stroke="#D8C9B3" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M18 29.2 L18 32.7" fill="none" stroke="#B6A791" stroke-width="1" stroke-linecap="round"/>
+  <!-- Back hair silhouette -->
+  <path d="M6.1 18.6 C4.8 11.1 9.1 5.4 18 5.1 C26.9 5.4 31.2 11.1 29.9 18.6 C29.7 21.1 30.6 23.1 31.2 25.2 C28.4 25 26.6 24.2 25.3 23.1 L10.7 23.1 C9.4 24.2 7.6 25 4.8 25.2 C5.4 23.1 6.3 21.1 6.1 18.6 Z" fill="#1D1F2C" stroke="#10111A" stroke-width="1.25" stroke-linejoin="round"/>
+  <!-- Ears -->
+  <circle cx="8.8" cy="19.2" r="2.35" fill="#FFE2CE" stroke="#6C443D" stroke-width="1.15"/>
+  <circle cx="27.2" cy="19.2" r="2.35" fill="#FFE2CE" stroke="#6C443D" stroke-width="1.15"/>
+  <!-- Face -->
+  <path d="M9 15.9 C9 11.1 12.7 8.8 18 8.8 C23.3 8.8 27 11.1 27 15.9 L27 20.2 C27 25.15 23.4 28.5 18 28.5 C12.6 28.5 9 25.15 9 20.2 Z" fill="#FFE2CE" stroke="#6C443D" stroke-width="1.45" stroke-linejoin="round"/>
+  <!-- Fluffy dark fringe with subtle blue sheen -->
+  <path d="M8.5 17.3 C7.7 11.7 11.3 5.9 18 5.5 C24.7 5.9 28.3 11.7 27.5 17.3 C26.7 15.2 25.3 14 24.3 12.6 C23.4 15.3 21.4 16.5 19.3 16.9 C19.8 14.6 19 12.7 18 11.5 C16.8 13.1 16.1 15.2 16.6 17.2 C14.4 16.5 12.6 15.2 11.6 12.7 C10.5 14.1 9.3 15.3 8.5 17.3 Z" fill="#282B3D" stroke="#10111A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M11.2 10.6 C12.7 8.6 15.1 7.6 17.5 7.5" fill="none" stroke="#4B5578" stroke-width="1.05" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="12.3" cy="23.2" rx="1.9" ry="0.95" fill="#FF9AA8" opacity="0.62"/>
+  <ellipse cx="23.7" cy="23.2" rx="1.9" ry="0.95" fill="#FF9AA8" opacity="0.62"/>
+  <!-- Eyes looking slightly aside: composed on the surface -->
+  <ellipse cx="14.55" cy="20.05" rx="1.75" ry="2.15" fill="#2A1F2B"/>
+  <ellipse cx="21.45" cy="20.05" rx="1.75" ry="2.15" fill="#2A1F2B"/>
+  <circle cx="15.15" cy="19.25" r="0.62" fill="#FFFFFF"/>
+  <circle cx="22.05" cy="19.25" r="0.62" fill="#FFFFFF"/>
+  <!-- Thin dark glasses with icy-blue lens reflection -->
+  <rect x="10.2" y="17.2" width="7.2" height="6.4" rx="2.3" fill="#B8DCFF" fill-opacity="0.16" stroke="#292535" stroke-width="1.25"/>
+  <rect x="18.6" y="17.2" width="7.2" height="6.4" rx="2.3" fill="#B8DCFF" fill-opacity="0.16" stroke="#292535" stroke-width="1.25"/>
+  <path d="M17.4 19.3 Q18 18.55 18.6 19.3" fill="none" stroke="#292535" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M10.2 19.1 L8.9 19.35 M25.8 19.1 L27.1 19.35" fill="none" stroke="#292535" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M14.3 18.1 L12.7 21.55 M16.15 18.1 L14.8 20.9" fill="none" stroke="#AFE4FF" stroke-width="0.9" stroke-linecap="round" opacity="0.88"/>
+  <path d="M23.1 18.1 L21.55 21.4" fill="none" stroke="#AFE4FF" stroke-width="0.9" stroke-linecap="round" opacity="0.88"/>
+  <!-- Small restrained smile -->
+  <path d="M16.8 24.8 Q18.45 25.85 20.1 24.65" fill="none" stroke="#542C35" stroke-width="1.05" stroke-linecap="round"/>
+  <!-- One tiny peach heart peeking out: the feelings he will not say aloud -->
+  <path d="M30.7 5.7 C30.15 4.85 29.05 4.9 28.75 5.95 C28.25 4.95 27.2 4.9 26.65 5.75 C26.05 6.75 26.7 7.95 28.72 9.35 C30.75 7.95 31.35 6.75 30.7 5.7 Z" fill="#FF8FA6" stroke="#FFFDF8" stroke-width="0.55" stroke-linejoin="round"/>
+</svg>

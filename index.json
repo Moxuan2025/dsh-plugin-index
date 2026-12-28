@@ -8,5 +8,37 @@
     "en": "Personal DeepSeek Harness plugin index.",
     "zh": "个人维护的 DeepSeek Harness 插件索引。"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "dsh-jianhao-deskpet",
+      "title": {
+        "en": "Jianhao desktop pet",
+        "zh": "建豪桌面宠物"
+      },
+      "description": {
+        "en": "A Windows Q-version desktop companion with a reserved-but-secretly-affectionate mood. The bundle launches Jianhao automatically and gives the agent tools to check status, start or stop him, and trigger wave, pat, hop, or return reactions that follow his mood.",
+        "zh": "一个表面淡定嘴硬、其实很吃你这一套的 Windows Q 版桌面宠物。启用后自动把建豪带到桌面右下角，并向 Agent 提供状态、启动、停止与挥手、顺毛、蹦跳、归位等互动工具；连续逗他会破防。"
+      },
+      "icon": "icons/dsh-jianhao-deskpet.svg",
+      "author": "cobalt-otter-3230",
+      "homepage": "https://github.com/cobalt-otter-3230/dsh-jianhao-deskpet#readme",
+      "repository": {
+        "url": "https://github.com/cobalt-otter-3230/dsh-jianhao-deskpet"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798461571,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/cobalt-otter-3230/dsh-jianhao-deskpet",
+            "commit": "2631530191e38c2c3ad8d8b729f53eb59c1cc51a"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.3 <0.4.0"
+          }
+        }
+      ]
+    }
+  ]
 }
